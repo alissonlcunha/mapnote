@@ -1,0 +1,57 @@
+**-----------------------------------------------------------------------
+** Report      : ZVT_NOTES_OBJECT
+** Data        : 2022/04/05
+** Função      : Busca as notas relacionadas ao objeto
+**-----------------------------------------------------------------------
+
+REPORT ZVT_NOTES_OBJECT.
+
+PARAMETERS: p_name TYPE trobj_name OBLIGATORY.
+
+*-----------------------------------------------------------------------
+* INITIALIZATION
+*-----------------------------------------------------------------------
+INITIALIZATION.
+
+*-----------------------------------------------------------------------
+* START-OF-SELECTION
+*-----------------------------------------------------------------------
+START-OF-SELECTION.
+  PERFORM execute.
+
+*&---------------------------------------------------------------------*
+*&      Form  EXECUTE
+*&---------------------------------------------------------------------*
+FORM execute .
+
+  DATA: lo_alv     TYPE REF TO cl_salv_table,
+        lo_columns TYPE REF TO cl_salv_columns_table.
+
+  SELECT DISTINCT cwbntci~numm,
+                  cwbciobj~pgmid,
+                  cwbciobj~object,
+                  cwbciobj~obj_name
+    FROM cwbciobj AS cwbciobj
+    INNER JOIN cwbntci AS cwbntci ON  cwbciobj~insta   = cwbntci~ciinsta
+                                  AND cwbciobj~pakid   = cwbntci~cipakid
+                                  AND cwbciobj~aleid   = cwbntci~cialeid
+                                  AND cwbciobj~versno  = cwbntci~civersno
+     INTO TABLE @DATA(lt_sap_notes)
+    WHERE ( cwbciobj~obj_name IN (@p_name) ).
+
+  TRY .
+      CALL METHOD cl_salv_table=>factory
+        IMPORTING
+          r_salv_table = lo_alv
+        CHANGING
+          t_table      = lt_sap_notes.
+
+
+      lo_columns = lo_alv->get_columns( ).
+      lo_columns->set_optimize( abap_true ).
+
+      lo_alv->display( ).
+    CATCH cx_root.
+  ENDTRY.
+
+ENDFORM.
